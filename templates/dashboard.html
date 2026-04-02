@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Your farming journeys at a glance{% endblock %}
+
+{% block content %}
+<!-- CTA -->
+<a href="{{ url_for('analyze') }}" class="card" style="text-decoration:none;display:flex;align-items:center;gap:1.2rem;margin-bottom:1.5rem;border-color:rgba(82,183,136,0.25);background:rgba(82,183,136,0.06);">
+    <div class="stat-icon green" style="margin:0;flex-shrink:0;width:56px;height:56px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+    <div>
+        <div style="font-family:'DM Serif Display',serif;font-size:1.3rem;color:var(--text-primary);">Start New Analysis</div>
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-top:0.2rem;">Upload a soil photo &amp; enable location to get AI + Quantum crop recommendations</div>
+    </div>
+</a>
+
+<!-- ACTIVE JOURNEYS -->
+{% if active_journeys %}
+<h3 class="section-title">Active Journeys</h3>
+<div class="card-grid mb-3">
+    {% for j in active_journeys %}
+    <a href="{{ url_for('journey_view', journey_id=j.id) }}" class="card" style="text-decoration:none;">
+        <div class="flex-between mb-1">
+            <span class="crop-badge primary">{{ j.crop }}</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">Day {{ j.day_number }}</span>
+        </div>
+        <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+            {{ j.location_name or 'Unknown location' }}
+        </div>
+        <div style="font-size:0.8rem;color:var(--green-400);font-weight:600;">
+            {{ j.stage.stage if j.stage else 'Growing' }}
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">
+            {{ j.soil_type or '' }} · Started {{ j.start_date }}
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if completed_journeys %}
+<h3 class="section-title">Completed Harvests</h3>
+<div class="card-grid mb-3">
+    {% for j in completed_journeys %}
+    <a href="{{ url_for('journey_view', journey_id=j.id) }}" class="card" style="text-decoration:none;opacity:0.7;">
+        <div class="flex-between">
+            <span class="crop-badge secondary">{{ j.crop }}</span>
+            <span style="font-size:0.75rem;color:var(--success);">Harvested</span>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.3rem;">{{ j.location_name }} · {{ j.day_number }} days</div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if not active_journeys and not completed_journeys %}
+<div class="card">
+    <div class="empty-state">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <p style="margin-top:0.5rem;">No journeys yet.<br>Upload a soil photo to start your first farming journey.</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- SYSTEM INFO -->
+<h3 class="section-title">System</h3>
+<div class="card">
+    <div class="grid-2" style="gap:2rem;">
+        <div>
+            <div class="card-title mb-1">AI Engine</div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.7;">
+                Random Forest · {{ (recommender.accuracy * 100)|round(1) if recommender is defined else 94.8 }}% accuracy<br>
+                12 crops · 960 training samples
+            </div>
+        </div>
+        <div>
+            <div class="card-title mb-1">Quantum Engine</div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.7;">
+                IBM Qiskit QAOA<br>
+                StatevectorSampler · COBYLA optimizer
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

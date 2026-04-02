@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}New Analysis{% endblock %}
+{% block page_title %}New Analysis{% endblock %}
+{% block page_subtitle %}Upload soil photo &amp; enable location{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('analyze_process') }}" enctype="multipart/form-data" id="analyzeForm">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+        <!-- SOIL IMAGE UPLOAD -->
+        <div class="card">
+            <div class="card-title mb-2">1. Soil Photo</div>
+            <div id="image-upload-area" style="border:2px dashed var(--border);border-radius:14px;padding:2rem;text-align:center;cursor:pointer;transition:border-color 0.2s;" onclick="document.getElementById('soil_image').click()">
+                <div id="image-preview" style="display:none;margin-bottom:1rem;">
+                    <img id="preview-img" style="max-width:100%;max-height:260px;border-radius:10px;"/>
+                </div>
+                <div id="upload-prompt">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin-bottom:0.8rem;">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;font-weight:500;">Take a photo of your soil</p>
+                    <p style="color:var(--text-muted);font-size:0.8rem;">or click to upload from gallery</p>
+                </div>
+            </div>
+            <input type="file" id="soil_image" name="soil_image" accept="image/*" capture="environment" style="display:none;" required>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.6rem;text-align:center;">
+                The AI analyzes soil color and texture to classify soil type and estimate nutrient levels.
+            </p>
+        </div>
+
+        <!-- LOCATION -->
+        <div class="card">
+            <div class="card-title mb-2">2. Field Location</div>
+            <div id="location-status" style="text-align:center;padding:2rem;">
+                <div id="loc-loading" style="display:none;">
+                    <div class="spinner" style="margin-bottom:1rem;"></div>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;">Detecting your location...</p>
+                </div>
+                <div id="loc-prompt">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin-bottom:0.8rem;">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <p style="color:var(--text-secondary);font-size:0.9rem;font-weight:500;">Enable GPS for automatic weather data</p>
+                    <button type="button" class="btn btn-primary" onclick="getLocation()" style="margin-top:1rem;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        Enable Location
+                    </button>
+                </div>
+                <div id="loc-success" style="display:none;">
+                    <div style="width:56px;height:56px;background:rgba(82,183,136,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <p style="color:var(--success);font-weight:600;font-size:0.95rem;" id="loc-text">Location detected</p>
+                    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.3rem;" id="loc-coords"></p>
+                </div>
+                <div id="loc-error" style="display:none;">
+                    <p style="color:var(--danger);font-size:0.9rem;">Could not get location. Enter manually:</p>
+                    <div class="form-row" style="margin-top:1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Latitude</label>
+                            <input class="form-input" type="number" step="0.0001" id="manual-lat" placeholder="13.0827">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Longitude</label>
+                            <input class="form-input" type="number" step="0.0001" id="manual-lon" placeholder="80.2707">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-block" onclick="setManualLocation()">Set Location</button>
+                </div>
+            </div>
+            <input type="hidden" name="latitude" id="latitude">
+            <input type="hidden" name="longitude" id="longitude">
+        </div>
+    </div>
+
+    <!-- SUBMIT -->
+    <div style="margin-top:1.5rem;">
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-btn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="4 3"/></svg>
+            Analyze Soil &amp; Get Quantum Recommendations
+        </button>
+        <p style="text-align:center;font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem;">
+            AI analyzes soil image · Weather fetched from GPS · QAOA optimizes irrigation &amp; fertilizer
+        </p>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let hasImage = false, hasLocation = false;
+
+function checkReady() {
+    document.getElementById('submit-btn').disabled = !(hasImage && hasLocation);
+}
+
+// Image preview
+document.getElementById('soil_image').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            document.getElementById('preview-img').src = ev.target.result;
+            document.getElementById('image-preview').style.display = 'block';
+            document.getElementById('upload-prompt').style.display = 'none';
+            document.getElementById('image-upload-area').style.borderColor = 'var(--green-500)';
+        };
+        reader.readAsDataURL(file);
+        hasImage = true;
+        checkReady();
+    }
+});
+
+// Geolocation
+function getLocation() {
+    document.getElementById('loc-prompt').style.display = 'none';
+    document.getElementById('loc-loading').style.display = 'block';
+
+    if (!navigator.geolocation) {
+        showLocError();
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            document.getElementById('latitude').value = pos.coords.latitude;
+            document.getElementById('longitude').value = pos.coords.longitude;
+            document.getElementById('loc-loading').style.display = 'none';
+            document.getElementById('loc-success').style.display = 'block';
+            document.getElementById('loc-coords').textContent =
+                pos.coords.latitude.toFixed(4) + '°N, ' + pos.coords.longitude.toFixed(4) + '°E';
+            hasLocation = true;
+            checkReady();
+        },
+        function(err) {
+            showLocError();
+        },
+        {enableHighAccuracy: true, timeout: 10000}
+    );
+}
+
+function showLocError() {
+    document.getElementById('loc-loading').style.display = 'none';
+    document.getElementById('loc-prompt').style.display = 'none';
+    document.getElementById('loc-error').style.display = 'block';
+}
+
+function setManualLocation() {
+    const lat = document.getElementById('manual-lat').value;
+    const lon = document.getElementById('manual-lon').value;
+    if (lat && lon) {
+        document.getElementById('latitude').value = lat;
+        document.getElementById('longitude').value = lon;
+        document.getElementById('loc-error').style.display = 'none';
+        document.getElementById('loc-success').style.display = 'block';
+        document.getElementById('loc-coords').textContent = lat + '°N, ' + lon + '°E';
+        hasLocation = true;
+        checkReady();
+    }
+}
+</script>
+{% endblock %}

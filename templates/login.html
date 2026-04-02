@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+    <div class="auth-logo">
+        <svg width="36" height="36" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="14" fill="#4CAF50"/>
+            <path d="M14 6C14 6 8 12 8 16C8 19.3 10.7 22 14 22C17.3 22 20 19.3 20 16C20 12 14 6 14 6Z" fill="white" opacity="0.9"/>
+            <path d="M14 10V18M11 14H17" stroke="#2D6A4F" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="auth-logo-text">Q-Farm</span>
+    </div>
+    <h2 class="auth-title">Welcome Back</h2>
+    <p class="auth-subtitle">Sign in to your precision farming dashboard</p>
+
+    <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-input" type="email" id="email" name="email" placeholder="farmer@example.com" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-input" type="password" id="password" name="password" placeholder="••••••••" required>
+        </div>
+        <div style="text-align: right; margin-bottom: 1rem;">
+            <a href="{{ url_for('forgot_password') }}" style="font-size: 0.8rem;">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+    </form>
+
+    <div class="auth-footer">
+        Don't have an account? <a href="{{ url_for('register') }}">Create one</a>
+    </div>
+</div>
+{% endblock %}

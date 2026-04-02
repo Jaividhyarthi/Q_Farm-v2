@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ journey.crop }} Journey{% endblock %}
+{% block page_title %}{{ journey.crop }} — Day {{ journey.day_number }}{% endblock %}
+{% block page_subtitle %}{{ journey.location_name }} · {{ journey.stage_info.stage }}{% endblock %}
+
+{% block content %}
+<div class="card mb-2">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div style="display:flex;align-items:center;gap:1.2rem;">
+            <span class="crop-badge primary" style="font-size:0.9rem;padding:0.4rem 1rem;">{{ journey.crop }}</span>
+            <div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Stage</div>
+                <div style="font-weight:600;color:var(--green-400);">{{ journey.stage_info.stage }}</div>
+            </div>
+            <div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Day</div>
+                <div style="font-family:'DM Serif Display',serif;font-size:1.5rem;">{{ journey.day_number }}</div>
+            </div>
+            <div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Soil</div>
+                <div style="font-weight:500;">{{ journey.soil_type or 'N/A' }}</div>
+            </div>
+        </div>
+        {% if journey.status == 'active' %}
+        <form method="POST" action="{{ url_for('journey_complete', journey_id=journey.id) }}" onsubmit="return confirm('Mark as harvested?');">
+            <button type="submit" class="btn btn-secondary">Mark Harvested</button>
+        </form>
+        {% else %}
+        <span class="crop-badge primary" style="background:rgba(82,183,136,0.2);">Harvested</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="advisory-card info mb-2">
+    <div>
+        <div class="advisory-title">{{ journey.stage_info.stage }}</div>
+        <div class="advisory-text">{{ journey.stage_info.advice }}</div>
+    </div>
+</div>
+
+{% if journey.status == 'active' %}
+<div class="card mb-2">
+    <div class="card-title mb-2">Record Day {{ journey.day_number }}</div>
+    <form method="POST" action="{{ url_for('journey_add_entry', journey_id=journey.id) }}" enctype="multipart/form-data">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div>
+                <div class="form-group">
+                    <label class="form-label">Crop Photo</label>
+                    <div id="entry-upload" style="border:2px dashed var(--border);border-radius:10px;padding:1.5rem;text-align:center;cursor:pointer;" onclick="document.getElementById('crop_image').click()">
+                        <div id="entry-preview" style="display:none;"><img id="entry-preview-img" style="max-width:100%;max-height:180px;border-radius:8px;"/></div>
+                        <div id="entry-prompt">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.5rem;">Upload today's photo</p>
+                        </div>
+                    </div>
+                    <input type="file" id="crop_image" name="crop_image" accept="image/*" capture="environment" style="display:none;">
+                </div>
+            </div>
+            <div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-input" name="notes" rows="5" placeholder="Observations, pest sightings, concerns..." style="resize:vertical;"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Record Entry</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<h3 class="section-title">Timeline</h3>
+{% if journey.entries %}
+{% for entry in journey.entries %}
+<div class="card mb-1" style="border-left:3px solid var(--green-600);">
+    <div class="flex-between mb-1">
+        <div style="display:flex;align-items:center;gap:0.8rem;">
+            <div style="width:36px;height:36px;background:rgba(82,183,136,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:var(--green-400);">D{{ entry.day_number }}</div>
+            <div>
+                <div style="font-weight:600;">Day {{ entry.day_number }}{% if entry.stage %} — {{ entry.stage }}{% endif %}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">{{ entry.created_at[:10] if entry.created_at else '' }}</div>
+            </div>
+        </div>
+        {% if entry.weather_data is mapping %}
+        <div style="font-size:0.78rem;color:var(--text-muted);">{{ entry.weather_data.get('temperature','--') }}°C · {{ entry.weather_data.get('humidity','--') }}%</div>
+        {% endif %}
+    </div>
+    {% if entry.image_path %}
+    <img src="{{ url_for('uploaded_file', filename=entry.image_path) }}" style="max-width:100%;max-height:200px;border-radius:10px;object-fit:cover;margin-bottom:0.8rem;">
+    {% endif %}
+    {% if entry.notes %}
+    <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">{{ entry.notes }}</p>
+    {% endif %}
+    {% if entry.soil_analysis is mapping %}
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+        <span class="crop-badge secondary">{{ entry.soil_analysis.get('soil_type','') }}</span>
+        {% if entry.soil_analysis.get('nutrients') %}
+        <span class="crop-badge secondary">N:{{ entry.soil_analysis.nutrients.N }} P:{{ entry.soil_analysis.nutrients.P }} K:{{ entry.soil_analysis.nutrients.K }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if entry.advisory is sequence and entry.advisory is not string %}
+    {% for a in entry.advisory[:2] %}
+    <div class="advisory-card {{ a.type }}" style="margin-bottom:0.3rem;padding:0.5rem 0.7rem;">
+        <div><div style="font-weight:600;font-size:0.78rem;">{{ a.title }}</div><div style="font-size:0.75rem;color:var(--text-secondary);">{{ a.text }}</div></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty-state"><p>No entries yet. Record your first observation above.</p></div></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('crop_image')?.addEventListener('change', function(e) {
+    if (e.target.files[0]) {
+        const r = new FileReader();
+        r.onload = ev => { document.getElementById('entry-preview-img').src = ev.target.result; document.getElementById('entry-preview').style.display='block'; document.getElementById('entry-prompt').style.display='none'; };
+        r.readAsDataURL(e.target.files[0]);
+    }
+});
+</script>
+{% endblock %}
